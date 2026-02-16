@@ -1,0 +1,101 @@
+@page "/"
+@rendermode InteractiveServer
+
+<PageTitle>Tic Tac Toe</PageTitle>
+
+<div class="game-container">
+    <h1>Tic Tac Toe</h1>
+
+    <div class="status">
+        @if (!string.IsNullOrEmpty(Winner))
+        {
+            <span class="winner">@Winner wins!</span>
+        }
+        else if (IsDraw)
+        {
+            <span class="draw">It's a draw!</span>
+        }
+        else
+        {
+            <span>Player <strong>@CurrentPlayer</strong>'s turn</span>
+        }
+    </div>
+
+    <div class="board">
+        @for (int i = 0; i < 9; i++)
+        {
+            var index = i;
+            <button class="cell @GetCellClass(index)" @onclick="() => MakeMove(index)" disabled="@(!string.IsNullOrEmpty(Board[index]) || !string.IsNullOrEmpty(Winner) || IsDraw)">
+                @Board[index]
+            </button>
+        }
+    </div>
+
+    <button class="btn-reset" @onclick="ResetGame">New Game</button>
+</div>
+
+@code {
+    private string[] Board = new string[9];
+    private string CurrentPlayer = "X";
+    private string? Winner;
+    private bool IsDraw;
+
+    private static readonly int[][] WinConditions =
+    [
+        [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+        [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+        [0, 4, 8], [2, 4, 6]             // diagonals
+    ];
+
+    protected override void OnInitialized()
+    {
+        ResetGame();
+    }
+
+    private void MakeMove(int index)
+    {
+        if (!string.IsNullOrEmpty(Board[index]) || !string.IsNullOrEmpty(Winner) || IsDraw)
+            return;
+
+        Board[index] = CurrentPlayer;
+
+        if (CheckWinner())
+        {
+            Winner = CurrentPlayer;
+        }
+        else if (Board.All(c => !string.IsNullOrEmpty(c)))
+        {
+            IsDraw = true;
+        }
+        else
+        {
+            CurrentPlayer = CurrentPlayer == "X" ? "O" : "X";
+        }
+    }
+
+    private bool CheckWinner()
+    {
+        return WinConditions.Any(condition =>
+            !string.IsNullOrEmpty(Board[condition[0]]) &&
+            Board[condition[0]] == Board[condition[1]] &&
+            Board[condition[1]] == Board[condition[2]]);
+    }
+
+    private string GetCellClass(int index)
+    {
+        return Board[index] switch
+        {
+            "X" => "cell-x",
+            "O" => "cell-o",
+            _ => ""
+        };
+    }
+
+    private void ResetGame()
+    {
+        Board = new string[9];
+        CurrentPlayer = "X";
+        Winner = null;
+        IsDraw = false;
+    }
+}
